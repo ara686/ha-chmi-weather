@@ -46,12 +46,10 @@ python -m pip install ".[dev,ha-stable]"
 pytest tests_ha -o asyncio_mode=auto
 ```
 
-As of 2026-07-02, Home Assistant stable is `2026.7.0`, but the latest available
-`pytest-homeassistant-custom-component` package still maps to `2026.7.0b3`.
-The latest checked stable harness package remains Home Assistant `2026.6.4`, via
-`pytest-homeassistant-custom-component==0.13.340`, until a test harness package
-for stable `2026.7.0` is published. Home Assistant stable testing currently
-requires Python 3.14.
+As of 2026-07-02, Home Assistant stable is `2026.7.0`. The latest checked stable
+harness package is `pytest-homeassistant-custom-component==0.13.344`, which maps
+to Home Assistant `2026.7.0`. Home Assistant stable testing currently requires
+Python 3.14.
 
 `pytest-homeassistant-custom-component` is intentionally excluded from
 Dependabot version updates because newer package releases can point at Home
