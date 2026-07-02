@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.2.8
+
+- Renamed the temperature extrema sensors to `Temperature Today maximum` and
+  `Temperature Today minimum`; the values now use the current Home Assistant
+  local day from available CHMI `TMA` and `TMI` interval samples.
+- Allowed the `Update interval in minutes` option to be set from `1` to `60`
+  minutes while keeping the default at `10` minutes.
+- Updated the stable Home Assistant test harness to
+  `pytest-homeassistant-custom-component==0.13.344`, which maps to Home
+  Assistant `2026.7.0`.
+- Compatibility: validated with Home Assistant stable and beta test harnesses,
+  HACS repository validation, and Home Assistant hassfest validation. Current
+  Home Assistant stable is `2026.7.0`; no newer Home Assistant beta test harness
+  than the latest 2026.7 test package was available at release time.
+- Migration: no user action required. Existing entity unique IDs stay stable;
+  Home Assistant may keep existing entity IDs that include the old
+  `temperature_maximum_10m` or `temperature_minimum_10m` slug.
+- Breaking changes: none.
+
 ## 0.2.7
 
 - Fixed `Precipitation this month` so missing or empty CHMI daily `SRA` rows are
