@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.2.9
+
+- Fixed the scheduled GitHub Actions unit tests by keeping the precipitation
+  fallback fixture dates relative to the current date. Integration runtime
+  behavior is unchanged.
+- Updated the stable Home Assistant test harness to
+  `pytest-homeassistant-custom-component==0.13.346`, which maps to Home
+  Assistant `2026.7.2`.
+- Compatibility: validated with Home Assistant stable and beta test harnesses,
+  HACS repository validation, and Home Assistant hassfest validation. Current
+  Home Assistant stable is `2026.7.2`; no newer Home Assistant beta test harness
+  than the latest stable 2026.7 test package was available at release time.
+- Migration: no user action required.
+- Breaking changes: none.
+
 ## 0.2.8
 
 - Renamed the temperature extrema sensors to `Temperature Today maximum` and
