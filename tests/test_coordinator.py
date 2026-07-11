@@ -137,17 +137,22 @@ class MissingDailyPrecipitationClient(SuccessfulClient):
             precipitation_1h_interval_minutes=precipitation_1h_interval_minutes,
             weather_condition_interval_minutes=weather_condition_interval_minutes,
         )
+        precipitation_start = datetime.combine(
+            datetime.now(UTC).date() - timedelta(days=1),
+            datetime.min.time(),
+            UTC,
+        )
         observation.precipitation_samples = (
             ChmiPrecipitationSample(
-                datetime(2026, 7, 1, 8, 0, tzinfo=UTC),
+                precipitation_start + timedelta(hours=8),
                 10.4,
             ),
             ChmiPrecipitationSample(
-                datetime(2026, 7, 1, 9, 0, tzinfo=UTC),
+                precipitation_start + timedelta(hours=9),
                 16.0,
             ),
             ChmiPrecipitationSample(
-                datetime(2026, 7, 2, 9, 0, tzinfo=UTC),
+                precipitation_start + timedelta(days=1, hours=9),
                 2.0,
             ),
         )
