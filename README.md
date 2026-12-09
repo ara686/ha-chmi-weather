@@ -214,8 +214,12 @@ example hourly, daily, weekly, and monthly rainfall helpers.
 
 - If setup fails with a connection error, check Home Assistant network access to
   `https://opendata.chmi.cz`.
-- If setup fails with no usable data, verify the station ID and the daily JSON
-  file in a browser.
+- If the daily station catalog is missing, setup looks for a recent catalog
+  from the previous seven UTC days and lists stations advertised in current
+  CHMI metadata. If the catalog is unavailable, retry the search later.
+- A listed station can still be missing its measurements. If CHMI has no
+  measurement file for today or yesterday (UTC), select another station or
+  retry later. Home Assistant automatically retries an existing entry.
 - If measured sensors are missing, check the selected station capabilities in
   diagnostics and verify that the station advertises the related CHMI element.
 - If `Observation time` or `Last successful poll` are missing, ensure technical

@@ -22,7 +22,9 @@
       "cannot_connect": "Neda sa pripojit k endpointu CHMI OpenData.",
       "no_station_id": "ID stanice je povinne.",
       "no_stations": "Pre tieto suradnice neboli najdene ziadne stanice CHMI.",
-      "no_data": "Endpoint nevratil ziadne pouzitelne hodnoty merania.",
+      "catalog_unavailable": "ČHMÚ OpenData momentálne neposkytuje použiteľný katalóg staníc. Skúste vyhľadávanie neskôr.",
+      "observations_missing": "Na ČHMÚ OpenData chýbajú súbory meraní vybranej stanice za dnešok aj včerajšok (UTC). Vyberte inú stanicu alebo to skúste neskôr.",
+      "no_data": "V dostupných súboroch ČHMÚ pre vybranú stanicu nebolo žiadne použiteľné meranie. Vyberte inú stanicu alebo to skúste neskôr.",
       "unknown": "Neocakavana chyba pri overeni stanice."
     },
     "abort": {
