@@ -15,6 +15,7 @@ from .const import (
     CHMI_ELEMENT_BY_FIELD,
     CHMI_METADATA_BASE_URL,
     CHMI_RECENT_DAILY_BASE_URL,
+    CHMI_RECENT_METADATA_BASE_URL,
     DEFAULT_OBSERVATION_INTERVAL_MINUTES,
     ELEMENT_APPARENT_TEMPERATURE,
     ELEMENT_CLOUD_COVERAGE,
@@ -51,6 +52,7 @@ from .models import (
 )
 
 DEFAULT_TIMEOUT_SECONDS = 20
+RECENT_CATALOG_LOOKBACK_DAYS = 7
 STATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]+$")
 OBSERVATION_TYPE_PATTERN = re.compile(r"^(\d+)([DHM])$")
 
@@ -101,7 +103,7 @@ class ChmiApiClient:
     ) -> ChmiObservation:
         """Return current observations for a station, falling back to yesterday."""
         today = datetime.now(UTC).date()
-        last_error: ChmiApiError | None = None
+        failures: dict[date, ChmiApiNotFoundError | ChmiApiDataError] = {}
         observations: list[ChmiObservation] = []
 
         for day in (today, today - timedelta(days=1)):
@@ -112,7 +114,7 @@ class ChmiApiClient:
                     interval_minutes=interval_minutes,
                 )
             except (ChmiApiNotFoundError, ChmiApiDataError) as err:
-                last_error = err
+                failures[day] = err
                 continue
 
             if precipitation_timezone is None:
@@ -167,7 +169,21 @@ class ChmiApiClient:
                 )
             return observation
 
-        raise last_error or ChmiApiDataError("No usable CHMI observations found")
+        reasons = []
+        for day, failure in failures.items():
+            reason = (
+                "file missing (HTTP 404)"
+                if isinstance(failure, ChmiApiNotFoundError)
+                else str(failure)
+            )
+            reasons.append(f"{day}: {reason}")
+        message = (
+            f"No usable {interval_minutes}-minute CHMI measurements for station "
+            f"{station_id}. Checked UTC dates: " + "; ".join(reasons)
+        )
+        if all(isinstance(err, ChmiApiNotFoundError) for err in failures.values()):
+            raise ChmiApiNotFoundError(message)
+        raise ChmiApiDataError(message)
 
     async def _async_get_optional_current_observation(
         self,
@@ -249,17 +265,60 @@ class ChmiApiClient:
         return f"{self._metadata_base_url}/meta1-{day:%Y%m%d}.json"
 
     async def async_get_all_station_metadata(self) -> tuple[ChmiStationMetadata, ...]:
-        """Return all stations from CHMI metadata, falling back to yesterday."""
+        """Find station locations in the current or recent CHMI catalogs."""
         today = datetime.now(UTC).date()
-        last_error: ChmiApiError | None = None
 
         for day in (today, today - timedelta(days=1)):
             try:
                 return await self.async_get_all_station_metadata_for_date(day)
-            except (ChmiApiNotFoundError, ChmiApiDataError) as err:
-                last_error = err
+            except (ChmiApiNotFoundError, ChmiApiDataError):
+                continue
 
-        raise last_error or ChmiApiDataError("No usable CHMI station metadata found")
+        # Recent snapshots describe the previous completed day and include
+        # stations that do not publish current observations.
+        for offset in range(1, RECENT_CATALOG_LOOKBACK_DAYS + 1):
+            day = today - timedelta(days=offset)
+            url = f"{CHMI_RECENT_METADATA_BASE_URL}/meta1-{day:%Y%m%d}.json"
+            try:
+                stations = parse_station_metadata_list(await self._async_get_json(url))
+            except (ChmiApiNotFoundError, ChmiApiDataError):
+                continue
+            current_ids = await self._async_get_current_station_ids(today)
+            current_stations = tuple(s for s in stations if s.station_id in current_ids)
+            if current_stations:
+                return current_stations
+            raise ChmiApiDataError(
+                "No current station IDs match the recent station catalog"
+            )
+
+        raise ChmiApiDataError(
+            "CHMI current and recent station catalogs are unavailable"
+        )
+
+    async def _async_get_current_station_ids(self, today: date) -> set[str]:
+        """Read station IDs advertising observations in current meta2."""
+        for day in (today, today - timedelta(days=1)):
+            try:
+                payload = await self._async_get_json(
+                    self._build_station_capabilities_url(day)
+                )
+            except (ChmiApiNotFoundError, ChmiApiDataError):
+                continue
+            indices = _extract_header_indices(payload)
+            station_ids = {
+                station_id
+                for row in _extract_values(payload)
+                if _is_row(row)
+                and _observation_type_interval_minutes(
+                    _row_observation_type(row, indices)
+                )
+                and (station_id := _as_str(_row_value(row, indices, "WSI", 1)))
+            }
+            if station_ids:
+                return station_ids
+        raise ChmiApiDataError(
+            "CHMI current station capability catalogs are unavailable"
+        )
 
     async def async_get_all_station_metadata_for_date(
         self,
@@ -405,7 +464,12 @@ class ChmiApiClient:
                         text = await response.text()
                         if not text.strip():
                             raise ChmiApiDataError("CHMI response is empty") from err
-                        payload = json.loads(text)
+                        try:
+                            payload = json.loads(text)
+                        except json.JSONDecodeError as err:
+                            raise ChmiApiDataError(
+                                "CHMI response contains invalid JSON"
+                            ) from err
         except ChmiApiError:
             raise
         except TimeoutError as err:

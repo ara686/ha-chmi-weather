@@ -22,7 +22,9 @@
       "cannot_connect": "Cannot connect to the CHMI OpenData endpoint.",
       "no_station_id": "Station ID is required.",
       "no_stations": "No CHMI stations were found for these coordinates.",
-      "no_data": "The endpoint did not return any usable observation values.",
+      "catalog_unavailable": "The CHMI OpenData station catalog is currently unavailable or unreadable. Try searching again later.",
+      "observations_missing": "CHMI OpenData has no measurement file for the selected station for today or yesterday (UTC). Select another station or try again later.",
+      "no_data": "The available CHMI files contain no usable measurements for the selected station. Select another station or try again later.",
       "unknown": "Unexpected error while validating the station."
     },
     "abort": {

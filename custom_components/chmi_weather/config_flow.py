@@ -14,6 +14,7 @@ from .api import (
     ChmiApiConnectionError,
     ChmiApiDataError,
     ChmiApiError,
+    ChmiApiNotFoundError,
     has_usable_observation,
 )
 from .const import (
@@ -104,7 +105,10 @@ class ChmiWeatherConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="station",
-            data_schema=_station_schema(self._nearest_stations),
+            data_schema=_station_schema(
+                self._nearest_stations,
+                user_input.get(CONF_STATION_ID) if user_input else None,
+            ),
             errors=errors,
         )
 
@@ -208,14 +212,16 @@ def _location_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _station_schema(stations: tuple[ChmiNearestStation, ...]) -> vol.Schema:
-    return vol.Schema(
-        {
-            vol.Required(CONF_STATION_ID): vol.In(
-                {item.station.station_id: _station_label(item) for item in stations}
-            )
-        }
+def _station_schema(
+    stations: tuple[ChmiNearestStation, ...], selected_id: str | None = None
+) -> vol.Schema:
+    labels = {item.station.station_id: _station_label(item) for item in stations}
+    marker = (
+        vol.Required(CONF_STATION_ID, default=selected_id)
+        if selected_id in labels
+        else vol.Required(CONF_STATION_ID)
     )
+    return vol.Schema({marker: vol.In(labels)})
 
 
 def _station_label(station: ChmiNearestStation) -> str:
@@ -258,8 +264,8 @@ async def _async_get_nearest_stations(
         )
     except ChmiApiConnectionError:
         return (), {"base": "cannot_connect"}
-    except ChmiApiDataError:
-        return (), {"base": "no_stations"}
+    except (ChmiApiDataError, ChmiApiNotFoundError):
+        return (), {"base": "catalog_unavailable"}
     except ChmiApiError:
         return (), {"base": "unknown"}
 
@@ -328,6 +334,8 @@ async def _validate_and_enrich_user_input(
         )
     except ChmiApiConnectionError:
         errors["base"] = "cannot_connect"
+    except ChmiApiNotFoundError:
+        errors["base"] = "observations_missing"
     except ChmiApiDataError:
         errors["base"] = "no_data"
     except ChmiApiError:

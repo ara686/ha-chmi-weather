@@ -12,6 +12,9 @@ through separate current-observation files. Dobrichovice recent daily data is a
 trimmed `dly` sample used for daily summary sensors. Additional station samples
 cover current pressure data and hourly SYNOP elements.
 
+`chmi_meta1_recent.json` contains two location rows from the official
+`recent/metadata/meta1-20261206.json` catalog for station discovery tests.
+
 Attribution:
 
 ```text

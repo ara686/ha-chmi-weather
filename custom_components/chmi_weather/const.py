@@ -32,6 +32,9 @@ CONF_DIAGNOSTIC_SENSORS = "diagnostic_sensors"
 
 CHMI_BASE_URL = "https://opendata.chmi.cz/meteorology/climate/now/data"
 CHMI_METADATA_BASE_URL = "https://opendata.chmi.cz/meteorology/climate/now/metadata"
+CHMI_RECENT_METADATA_BASE_URL = (
+    "https://opendata.chmi.cz/meteorology/climate/recent/metadata"
+)
 CHMI_RECENT_DAILY_BASE_URL = (
     "https://opendata.chmi.cz/meteorology/climate/recent/data/daily"
 )
