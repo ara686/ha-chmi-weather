@@ -138,6 +138,13 @@ the integration uses this official metadata to offer the nearest stations for
 entered GPS coordinates and then stores the selected WSI, station name, and
 coordinates.
 
+If neither daily `now/metadata/meta1` file provides a usable list, discovery
+checks `recent/metadata/meta1-{YYYYMMDD}.json` for the previous seven UTC
+dates, newest first. It matches station IDs in the first usable recent
+catalog against today's or yesterday's `now/metadata/meta2` before sorting by
+distance. Recent metadata supplies names and coordinates only. Setup checks
+the selected station's current observations before creating an entry.
+
 `meta2` contains station element metadata. The integration uses it to determine
 which sensors should be created for the station and which current observation
 interval should be used.

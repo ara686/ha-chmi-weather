@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.2.10
+
+- Station discovery now uses a recent CHMI location catalog when the daily
+  catalog is unavailable. It lists stations advertised in current CHMI metadata.
+- Setup now explains whether the station catalog is unavailable or the selected
+  station has no measurements. You can select another station or retry later.
+- When both daily observation files are missing or unusable, existing entries
+  report the station ID, both UTC dates and the reason for each failed lookup.
+- Existing configurations and entity IDs carry over. No migration is required.
+
 ## 0.2.9
 
 - Fixed the scheduled GitHub Actions unit tests by keeping the precipitation
