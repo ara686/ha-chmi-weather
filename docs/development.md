@@ -39,62 +39,66 @@ The fast unit tests in `tests/` use local stubs so parser and entity behavior ca
 be checked without installing Home Assistant. Real integration behavior must also
 be tested with the Home Assistant test harness in `tests_ha/`.
 
-Install and run against the latest checked stable Home Assistant test package:
+Use separate Python 3.14 virtual environments for the two jobs. Both use
+`tests_ha/constraints.txt` because the test harness patches
+`habluetooth.util.recover_adapter` during setup. This function was removed in
+`habluetooth` 10. The constraint applies only to tests. Remove it once both
+jobs pass without it on a clean install with version 10 or later.
+
+### Pinned stable environment
+
+`ha-stable` pins `pytest-homeassistant-custom-component==0.13.346`, which
+installs Home Assistant `2026.7.2`.
 
 ```bash
-python -m pip install ".[dev,ha-stable]"
+python -m pip install --upgrade -c tests_ha/constraints.txt pip ".[dev,ha-stable]"
 pytest tests_ha -o asyncio_mode=auto
 ```
 
-As of 2026-07-02, Home Assistant stable is `2026.7.0`. The latest checked stable
-harness package is `pytest-homeassistant-custom-component==0.13.344`, which maps
-to Home Assistant `2026.7.0`. Home Assistant stable testing currently requires
-Python 3.14.
+### Pre-release coverage
+
+`ha-beta` allows pre-releases with `--pre`. It can select a stable release
+when that is the newest compatible package. For example, on 2026-12-23 it
+selected harness `0.13.375` and Home Assistant `2026.10.4`. Check the installed
+versions in the job log before reporting beta coverage.
+
+Run this check before deployment-oriented changes and when Home Assistant
+publishes a beta.
+
+```bash
+python -m pip install --upgrade pip ".[dev]"
+python -m pip install --upgrade --pre -c tests_ha/constraints.txt "pytest-homeassistant-custom-component>=0.13.343"
+pytest tests_ha -o asyncio_mode=auto
+```
+
+If a Home Assistant API change breaks the tests, capture the failure and warn
+users before the next stable Home Assistant release.
+
+### Automated Dependency PRs
 
 `pytest-homeassistant-custom-component` is intentionally excluded from
 Dependabot version updates because newer package releases can point at Home
 Assistant beta builds. Update the `ha-stable` pin manually only after confirming
 that the package maps to the latest stable Home Assistant release.
 
-### Automated Dependency PRs
-
 Review every automated dependency PR before merging. Do not merge Dependabot or
 GitHub Actions update PRs solely because CI is green. Check the diff, release
 notes, changed dependency role, and whether the update changes the meaning of a
 test job.
 
-For Home Assistant compatibility dependencies, preserve the split between
-stable and beta coverage:
+Close any automated PR that would move the stable harness to a beta Home
+Assistant version. Keep the two jobs separate.
 
-- `ha-stable` uses the manually verified stable Home Assistant test harness pin.
-- `ha-beta` intentionally installs the latest available beta/pre-release test
-  harness with `--pre`.
-- If an automated PR would move the stable harness to a beta Home Assistant
-  version, close it and keep the stable pin unchanged.
-- Update `ha-stable` manually only after verifying the package maps to the
-  latest Home Assistant stable release.
-
-Run the beta/pre-release check before deployment-oriented changes and when Home
-Assistant publishes a beta:
-
-```bash
-python -m pip install ".[dev]"
-python -m pip install --upgrade --pre "pytest-homeassistant-custom-component>=0.13.343"
-pytest tests_ha -o asyncio_mode=auto
-```
-
-As of 2026-07-02, that beta path installs Home Assistant `2026.7.0b3`, via
-`pytest-homeassistant-custom-component==0.13.343`. If the beta job fails because
-of a Home Assistant API change, capture the failure and warn users before the
-next stable Home Assistant release.
+### Continuous integration
 
 The GitHub Actions workflow runs:
 
 - HACS repository validation,
 - Home Assistant hassfest metadata validation,
-- unit checks on every push and pull request,
+- Ruff, formatting and unit tests,
+- Bandit and pip-audit in a separate environment,
 - Home Assistant stable integration tests,
-- Home Assistant beta/pre-release integration tests,
+- Home Assistant integration tests with pre-releases enabled,
 - a daily scheduled run to surface new Home Assistant compatibility issues.
 
 ## Translations

@@ -229,18 +229,19 @@ example hourly, daily, weekly, and monthly rainfall helpers.
 
 ## Development
 
-Install development dependencies:
+Install development dependencies and run the fast checks with Python 3.14.
 
 ```bash
 python -m pip install -e ".[dev]"
-```
-
-Run checks:
-
-```bash
 ruff check .
 ruff format --check .
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 pytest
+```
+
+Run the integration tests with the pinned Home Assistant test environment.
+
+```bash
+python -m pip install -c tests_ha/constraints.txt -e ".[dev,ha-stable]"
 pytest tests_ha -o asyncio_mode=auto
 ```
 
@@ -248,6 +249,8 @@ pytest tests_ha -o asyncio_mode=auto
 without loading Home Assistant's pytest plugin into the stub test environment.
 `pytest tests_ha -o asyncio_mode=auto` loads the custom integration through Home
 Assistant test fixtures and should be run before deployment-oriented changes.
+See [Home Assistant compatibility tests](docs/development.md#home-assistant-compatibility-tests)
+for the pre-release check and the shared test dependency constraint.
 GitHub Actions also runs HACS repository validation and Home Assistant hassfest
 metadata validation on pull requests, pushes, scheduled checks, and manual runs.
 

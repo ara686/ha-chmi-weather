@@ -1,0 +1,2 @@
+# Both HA test harnesses patch habluetooth.util.recover_adapter, removed in 10.
+habluetooth<10
